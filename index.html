@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CyberWarfare — Tactical Arena Shooter | Built by Hamid</title>
+  <meta name="description" content="CyberWarfare: A fast-paced 2D top-down tactical arena shooter built with HTML5 Canvas, Vanilla JS, and 6 classic Data Structures & Algorithms. Built by Hamid." />
+  <meta name="author" content="Hamid" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="CyberWarfare Arena"></canvas>
+
+  <!-- Active Match HUD -->
+  <div id="hudLayer" class="hidden">
+    <div class="hud-top">
+      <!-- Top-Left: [DSA #6] Max-Heap Leaderboard -->
+      <div class="hud-card leaderboard-card">
+        <div class="card-header">
+          <span>LEADERBOARD</span>
+          <span class="hint">[TAB]</span>
+        </div>
+        <div id="leaderboardMini"></div>
+      </div>
+
+      <!-- Top-Center: Data Uplink (Hardpoint) Objective -->
+      <div class="hud-card uplink-hud">
+        <div class="uplink-team player">
+          <div class="uplink-team-label">
+            <span>PLAYER</span>
+            <span id="playerUplinkVal">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="playerUplinkBar" class="bar-fill cyan"></div>
+          </div>
+        </div>
+
+        <div class="uplink-center">
+          <div id="zoneName">NODE ALPHA</div>
+          <div id="zoneTimer">30s</div>
+          <div id="zoneStatus" class="zone-status status-idle">IDLE</div>
+        </div>
+
+        <div class="uplink-team bot">
+          <div class="uplink-team-label">
+            <span id="botUplinkVal">0%</span>
+            <span>AI CORE</span>
+          </div>
+          <div class="bar-track">
+            <div id="botUplinkBar" class="bar-fill magenta"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Utility Toggles + [DSA #5] FIFO Killfeed Queue -->
+      <div class="hud-right">
+        <div class="utility-btns">
+          <button id="xrayBtn" class="util-btn" type="button" title="Toggle A* & Bresenham X-Ray [F2]">DSA X-RAY</button>
+          <button id="muteBtn" class="util-btn" type="button" title="Toggle Sound [M]">AUDIO ON</button>
+        </div>
+        <div id="killfeed" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Respawn Overlay -->
+    <div id="respawnBanner" class="hidden">
+      <div class="rb-title">SIGNAL LOST</div>
+      <div class="rb-sub">RE-DEPLOYING IN <span id="respawnTimer">3.0</span>s</div>
+    </div>
+
+    <!-- Bottom HUD: Vitals/Slide + Weapon Circular List & LIFO Ammo Stack -->
+    <div class="hud-bottom">
+      <div class="hud-card vitals-card">
+        <div class="vital-row">
+          <div class="vital-meta">
+            <span>INTEGRITY</span>
+            <span id="hpVal">100</span>
+          </div>
+          <div class="bar-track">
+            <div id="hpBar" class="bar-fill cyan" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="vital-row">
+          <div class="vital-meta">
+            <span>CYBER-SLIDE [SHIFT]</span>
+            <span id="slideStatus" class="slide-ready">READY</span>
+          </div>
+          <div class="bar-track">
+            <div id="slideBar" class="bar-fill lime" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="weapon-hud">
+        <div class="hud-card ammo-card">
+          <div class="ammo-header">
+            <span id="activeWeaponName">Pulse AR</span>
+            <span id="reloadLabel" class="hidden">RELOADING...</span>
+          </div>
+          <div class="ammo-numbers">
+            <span id="ammoCount">24</span>
+            <span id="ammoCap">/ 24</span>
+          </div>
+          <div id="ammoPips" class="ammo-pips"></div>
+        </div>
+        <div id="weaponSlots"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expanded Leaderboard Modal ([TAB]) -->
+  <div id="leaderboardModal" class="hidden">
+    <div class="hud-card lb-modal-box">
+      <div class="card-header">
+        <span>SERVER CORE STANDINGS (MAX-HEAP RANKED)</span>
+        <span class="hint">FIRST TO 100%</span>
+      </div>
+      <div class="lb-table-head">
+        <span>#</span>
+        <span>OPERATIVE</span>
+        <span>KILLS</span>
+        <span>DEATHS</span>
+        <span>UPLINK</span>
+        <span>SCORE</span>
+      </div>
+      <div id="leaderboardFull"></div>
+    </div>
+  </div>
+
+  <!-- Title Menu Overlay -->
+  <div id="menuOverlay" class="overlay">
+    <div class="modal-card">
+      <div class="badge-row">
+        <span class="badge">DATA UPLINK</span>
+        <span class="badge lime">SERVER CORE</span>
+        <span class="badge magenta">6 CS DSAs</span>
+      </div>
+      <h1 class="game-title">CYBER<span>WARFARE</span></h1>
+      <p class="game-sub">Top-Down Tactical Arena Shooter powered by Bresenham Raycasting, A* Pathfinding, Circular Linked List, Stack, Queue &amp; Max-Heap.</p>
+
+      <div class="controls-grid">
+        <div class="ctrl-box">
+          <div class="ctrl-key">WASD / ARROWS</div>
+          <div class="ctrl-desc">Tactical movement</div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-key">SHIFT</div>
+          <div class="ctrl-desc">Cyber-Slide dash</div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-key">MOUSE + LMB</div>
+          <div class="ctrl-desc">Aim &amp; hitscan fire</div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-key">1 / 2 / 3 / SCROLL</div>
+          <div class="ctrl-desc">Switch weapon ring</div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-key">R / TAB</div>
+          <div class="ctrl-desc">Reload / Leaderboard</div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-key">F2 / M</div>
+          <div class="ctrl-desc">DSA X-Ray / Mute</div>
+        </div>
+      </div>
+
+      <button id="startBtn" class="primary-btn" type="button">DEPLOY TO SERVER CORE</button>
+      <div class="builder-credit">Built by <strong>Hamid</strong> · Zero External Assets · GitHub Pages Ready</div>
+    </div>
+  </div>
+
+  <!-- Match Over Overlay -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2 id="endTitle" class="end-title victory">UPLINK COMPLETE</h2>
+      <p id="endSubtitle"></p>
+      <div id="endStats" class="end-stats"></div>
+      <div class="end-lb-wrap">
+        <div class="lb-table-head">
+          <span>#</span>
+          <span>OPERATIVE</span>
+          <span>KILLS</span>
+          <span>DEATHS</span>
+          <span>UPLINK</span>
+          <span>SCORE</span>
+        </div>
+        <div id="endLeaderboard"></div>
+      </div>
+      <button id="restartBtn" class="primary-btn" type="button">PLAY AGAIN</button>
+      <div class="builder-credit">Built by <strong>Hamid</strong></div>
+    </div>
+  </div>
+
+  <!-- Touch Controls (shown automatically on mobile/tablet) -->
+  <div id="touchControls" class="hidden">
+    <div id="touchStick" class="touch-stick">
+      <div id="touchKnob" class="touch-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <button id="touchSlideBtn" class="touch-btn" type="button">SLIDE</button>
+      <button id="touchFireBtn" class="touch-btn fire" type="button">FIRE</button>
+      <button id="touchCycleBtn" class="touch-btn" type="button">WPN</button>
+      <button id="touchReloadBtn" class="touch-btn" type="button">RLD</button>
+    </div>
+  </div>
+
+  <!-- Plain scripts in load order: zero CORS issues on GitHub Pages & file:// -->
+  <script src="dsa.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
