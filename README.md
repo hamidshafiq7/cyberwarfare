@@ -1,6 +1,6 @@
 # CyberWarfare
 
-A fast-paced 2D top-down tactical arena shooter inspired by **Deadshot.io**, themed around Cyber Warfare and built with **HTML5 Canvas + Vanilla JavaScript**. Zero external assets, zero build tools, and ready to deploy directly to **GitHub Pages**.
+A fast-paced 2D top-down tactical arena shooter, themed around Cyber Warfare and built with **HTML5 Canvas + Vanilla JavaScript**. Zero external assets, zero build tools, and ready to deploy directly to **GitHub Pages**.
 
 **Built by Hamid**
 
